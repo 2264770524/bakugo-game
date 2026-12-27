@@ -106,6 +106,7 @@ header{flex:none; padding:6px 12px 5px; background:var(--panel); border-bottom:1
       <button id="btnCloseSet">关闭</button>
     </div>
     <div id="setMsg" class="status"></div>
+    <div id="localNote" class="status"></div>
   </div>
 </div>
 <div id="app">
@@ -517,6 +518,15 @@ function loadGame(){
     if(!j || typeof j.chapter !== "number" || typeof j.pleasure !== "number") return null;
     return j;
   }catch(e){ return null; }
+}
+function lsSize(k){
+  try{ var v = (typeof localStorage !== "undefined") ? localStorage.getItem(k) : null; return v ? v.length * 2 : 0; }catch(e){ return 0; }
+}
+function storageNote(){
+  var b = lsSize(SAVE_KEY) + lsSize("game_settings");
+  var kb = b / 1024;
+  var shown = kb < 10 ? kb.toFixed(1) : String(Math.round(kb));
+  return "数据仅保存在浏览器本地，不会上传。当前本地记录约 " + shown + " KB（浏览器 localStorage 上限约 5 MB，清缓存或换浏览器会丢失）。";
 }
 function noteLog(t){
   if(!state.storyLog) state.storyLog = [];
@@ -3377,6 +3387,8 @@ function buildSetupUI(){
   var spR = document.createElement("span"); spR.textContent = "或自己填关系"; rowR.appendChild(spR);
   var inpR = document.createElement("input"); inpR.id = "inRel"; inpR.placeholder = "例如：结婚三年 / 房东"; inpR.maxLength = 16; rowR.appendChild(inpR);
   cfg.appendChild(rowR);
+  var nt = document.createElement("div"); nt.className = "status"; nt.textContent = "数据仅保存在浏览器本地，不会上传。";
+  box.appendChild(nt);
   var st = document.createElement("button"); st.id = "btnStart"; st.className = "startbtn"; st.textContent = "开始";
   st.addEventListener("click", startWithSetup);
   box.appendChild(st);
@@ -3488,6 +3500,7 @@ function openSettings(){
   setv("setModel", settings.model);
   setv("setKey", settings.apiKey);
   var msg = document.getElementById("setMsg"); if(msg) msg.textContent = "";
+  var ln = document.getElementById("localNote"); if(ln) ln.textContent = storageNote();
   el.style.display = "flex";
 }
 function closeSettings(){ var el = document.getElementById("settings"); if(el) el.style.display = "none"; }
@@ -3525,7 +3538,7 @@ function bindSettingsUI(){
     });
   }
   var sv = document.getElementById("btnSaveSet");
-  if(sv) sv.addEventListener("click", function(){ applySettingsFromUI(); llmHealth(); closeSettings(); });
+  if(sv) sv.addEventListener("click", function(){ applySettingsFromUI(); llmHealth(); var ln2 = document.getElementById("localNote"); if(ln2) ln2.textContent = storageNote(); closeSettings(); });
   var cl = document.getElementById("btnCloseSet");
   if(cl) cl.addEventListener("click", closeSettings);
   var ts = document.getElementById("btnTestApi");
@@ -3571,7 +3584,7 @@ if(_resume){
   state = _resume;
   state.generating = 0;
   llmHealth();
-  log("（读取到上次的进度。点「重来」可以重新开始）", "hint");
+  log("（读取到上次的进度。点「重来」可以重新开始。数据仅保存在浏览器本地，不会上传）", "hint");
   render();
 }else{
   newGame();
