@@ -494,6 +494,30 @@ function bodyDigest(){
   flags.push("姿势" + poseObj().name);
   return s + "｜" + flags.join("、");
 }
+var SAVE_KEY = "bakugo_game_save_v1";
+var saveTimer = null;
+function saveGame(){
+  try{
+    if(typeof localStorage === "undefined" || !state) return;
+    var copy = JSON.parse(JSON.stringify(state));
+    copy.generating = 0;
+    localStorage.setItem(SAVE_KEY, JSON.stringify(copy));
+  }catch(e){}
+}
+function scheduleSave(){
+  if(saveTimer) return;
+  saveTimer = setTimeout(function(){ saveTimer = null; saveGame(); }, 250);
+}
+function loadGame(){
+  try{
+    if(typeof localStorage === "undefined") return null;
+    var raw = localStorage.getItem(SAVE_KEY);
+    if(!raw) return null;
+    var j = JSON.parse(raw);
+    if(!j || typeof j.chapter !== "number" || typeof j.pleasure !== "number") return null;
+    return j;
+  }catch(e){ return null; }
+}
 function noteLog(t){
   if(!state.storyLog) state.storyLog = [];
   if(state.storyLog.indexOf(t) === -1){
@@ -2439,6 +2463,7 @@ function render(){
   renderParts();
   renderActs();
   renderAdv();
+  scheduleSave();
 }
 
 function lvlWord(v){
@@ -3541,7 +3566,16 @@ document.getElementById("btn-reset").addEventListener("click", function(){
   if(confirm("重新开始？")) newGame();
 });
 
-newGame();
+var _resume = loadGame();
+if(_resume){
+  state = _resume;
+  state.generating = 0;
+  llmHealth();
+  log("（读取到上次的进度。点「重来」可以重新开始）", "hint");
+  render();
+}else{
+  newGame();
+}
 
 })();
 </script>
